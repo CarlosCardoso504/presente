@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Presente Surpresa — crie um presente de aniversário online</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <span class="brand">🎁 Presente Surpresa</span>
+  <div>
+    <a href="sobre.html">Sobre o projeto</a>
+  </div>
+</nav>
+
+<main class="wrap">
+  <p class="eyebrow">presente de aniversário · feito por você</p>
+  <h1 class="title">Embrulhe uma <em>lembrança</em><br>em um link.</h1>
+  <p class="lede">Suba uma foto, escreva uma legenda e escolha uma música. A gente gera uma página de presente só para essa pessoa abrir.</p>
+
+  <form class="card" id="gift-form">
+    <div class="field">
+      <label for="destinatario">Para quem é o presente?</label>
+      <input type="text" id="destinatario" placeholder="Ex.: Mariana" required maxlength="60">
+    </div>
+
+    <div class="field">
+      <label for="foto">Foto</label>
+      <div class="dropzone" id="dropzone">
+        <span id="dropzone-text">Clique para escolher uma foto</span>
+        <img id="preview" alt="Pré-visualização da foto">
+      </div>
+      <input type="file" id="foto" accept="image/*" hidden required>
+      <p class="hint">A imagem é redimensionada automaticamente para carregar rápido.</p>
+    </div>
+
+    <div class="field">
+      <label for="legenda">Legenda / mensagem</label>
+      <textarea id="legenda" rows="3" placeholder="Ex.: Feliz aniversário! Que esse ano seja incrível, assim como você." required maxlength="280"></textarea>
+    </div>
+
+    <div class="field">
+      <label for="musica">Link de uma música do YouTube</label>
+      <input type="url" id="musica" placeholder="https://www.youtube.com/watch?v=..." required>
+      <p class="hint">Cole o link do vídeo no YouTube — a música toca direto na página do presente.</p>
+    </div>
+
+    <div class="field">
+      <label for="remetente">De quem é o presente? (opcional)</label>
+      <input type="text" id="remetente" placeholder="Ex.: dos amigos do trabalho" maxlength="60">
+    </div>
+
+    <button type="submit" class="primary" id="submit-btn">Gerar presente 🎉</button>
+    <p class="error" id="form-error" style="display:none;"></p>
+
+    <div class="success-box" id="success-box" style="display:none;">
+      <strong>Presente criado!</strong> Envie esse link para a pessoa:
+      <p><a id="result-link" href="#" target="_blank"></a></p>
+      <button type="button" class="copy-btn" id="copy-btn">Copiar link</button>
+    </div>
+  </form>
+</main>
+
+<footer class="foot">Site simulando uma infraestrutura de presentes de aniversário · projeto acadêmico.</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="config.js"></script>
+<script>
+const dropzone = document.getElementById('dropzone');
+const fotoInput = document.getElementById('foto');
+const preview = document.getElementById('preview');
+const dropzoneText = document.getElementById('dropzone-text');
+let fotoBase64 = null;
+
+dropzone.addEventListener('click', () => fotoInput.click());
+
+fotoInput.addEventListener('change', () => {
+  const file = fotoInput.files[0];
+  if (!file) return;
+  const img = new Image();
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    img.onload = () => {
+      // redimensiona para no máximo 900px de largura, mantendo proporção
+      const maxW = 900;
+      const scale = Math.min(1, maxW / img.width);
+      const canvas = document.createElement('canvas');
+      canvas.width = img.width * scale;
+      canvas.height = img.height * scale;
+      const ctx = canvas.getContext('2d');
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      fotoBase64 = canvas.toDataURL('image/jpeg', 0.82);
+      preview.src = fotoBase64;
+      preview.style.display = 'block';
+      dropzoneText.textContent = file.name;
+    };
+    img.src = e.target.result;
+  };
+  reader.readAsDataURL(file);
+});
+
+function extrairIdYoutube(url) {
+  const regex = /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
+  const m = url.match(regex);
+  return m ? m[1] : null;
+}
+
+const form = document.getElementById('gift-form');
+const submitBtn = document.getElementById('submit-btn');
+const formError = document.getElementById('form-error');
+const successBox = document.getElementById('success-box');
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  formError.style.display = 'none';
+  successBox.style.display = 'none';
+
+  if (!bancoConfigurado()) {
+    formError.textContent = 'O banco de dados ainda não foi configurado em config.js (veja o LEIA-ME.md).';
+    formError.style.display = 'block';
+    return;
+  }
+  if (!fotoBase64) {
+    formError.textContent = 'Escolha uma foto antes de continuar.';
+    formError.style.display = 'block';
+    return;
+  }
+  const musicaUrl = document.getElementById('musica').value.trim();
+  const musicaId = extrairIdYoutube(musicaUrl);
+  if (!musicaId) {
+    formError.textContent = 'Não consegui identificar o link do YouTube. Confira o link colado.';
+    formError.style.display = 'block';
+    return;
+  }
+
+  submitBtn.disabled = true;
+  submitBtn.textContent = 'Gerando...';
+
+  const payload = {
+    destinatario: document.getElementById('destinatario').value.trim(),
+    legenda: document.getElementById('legenda').value.trim(),
+    foto: fotoBase64,
+    musica_id: musicaId,
+    remetente: document.getElementById('remetente').value.trim() || null
+  };
+
+  const { data, error } = await supabaseClient
+    .from('presentes')
+    .insert(payload)
+    .select('id')
+    .single();
+
+  submitBtn.disabled = false;
+  submitBtn.textContent = 'Gerar presente 🎉';
+
+  if (error) {
+    formError.textContent = 'Erro ao salvar no banco: ' + error.message;
+    formError.style.display = 'block';
+    return;
+  }
+
+  const link = `${location.origin}${location.pathname.replace('index.html','')}presente.html?id=${data.id}`;
+  const resultLink = document.getElementById('result-link');
+  resultLink.href = link;
+  resultLink.textContent = link;
+  successBox.style.display = 'block';
+
+  document.getElementById('copy-btn').onclick = () => {
+    navigator.clipboard.writeText(link);
+    document.getElementById('copy-btn').textContent = 'Copiado!';
+  };
+});
+</script>
+</body>
+</html>

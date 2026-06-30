@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Sobre o projeto — Presente Surpresa</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,500;0,600;1,500&family=Space+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<nav class="topnav">
+  <a class="brand" href="index.html" style="text-decoration:none;">🎁 Presente Surpresa</a>
+  <div><a href="index.html">Criar presente</a></div>
+</nav>
+
+<main class="wrap">
+  <p class="eyebrow">sobre o projeto</p>
+  <h1 class="title">Como o <em>Presente Surpresa</em><br>foi construído.</h1>
+  <p class="lede">Plataforma onde qualquer pessoa cria, em poucos passos, uma página de presente de aniversário com foto, legenda e música — pensada como uma startup fictícia simulando uma infraestrutura real de produto digital.</p>
+
+  <section class="card" style="margin-bottom:28px;">
+    <h2 style="font-family:var(--serif);color:var(--gold);margin-top:0;">Equipe</h2>
+    <div class="stack-item">
+      <div class="role">integrante</div>
+      <div class="name">[Carlos Cardoso]</div>
+      <div class="desc">[função/contribuição — ex.: frontend e design]</div>
+    </div>
+    <div class="stack-item">
+      <div class="role">integrante</div>
+      <div class="name">[Caetano Pavan]</div>
+      <div class="desc">[função/contribuição — ex.: banco de dados e backend]</div>
+    </div>
+    <div class="stack-item">
+      <div class="role">integrante</div>
+      <div class="name">[Pedro Peruzzo]</div>
+      <div class="desc">[função/contribuição — ex.: infraestrutura, deploy e documentação]</div>
+    </div>
+  </section>
+
+  <section class="card" style="margin-bottom:28px;">
+    <h2 style="font-family:var(--serif);color:var(--gold);margin-top:0;">Infraestrutura simulada</h2>
+    <table class="infra">
+      <tr><th>Camada</th><th>Tecnologia usada</th><th>Por quê</th></tr>
+      <tr><td>Servidor / hospedagem</td><td>GitHub Pages</td><td>Servidor estático na nuvem, gratuito, com deploy automático a cada atualização do repositório</td></tr>
+      <tr><td>DNS</td><td>github.io (Cloudflare como CDN/DNS de borda)</td><td>Resolve o domínio do site e distribui o conteúdo via rede de borda</td></tr>
+      <tr><td>Serviço web</td><td>HTML, CSS e JavaScript estáticos</td><td>Site leve, sem necessidade de servidor de aplicação dedicado</td></tr>
+      <tr><td>Banco de dados</td><td>Supabase (PostgreSQL gerenciado)</td><td>Armazena cada presente criado (foto, legenda, música, destinatário) e os recupera pelo link único</td></tr>
+      <tr><td>Firewall</td><td>Cloudflare (proxy/WAF) + Row Level Security do Supabase</td><td>Protege o site contra tráfego malicioso e controla quem pode ler/gravar no banco</td></tr>
+      <tr><td>Nuvem</td><td>GitHub (infraestrutura Microsoft Azure) + Supabase (infraestrutura AWS)</td><td>Hospedagem distribuída, sem servidor próprio para manter</td></tr>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2 style="font-family:var(--serif);color:var(--gold);margin-top:0;">Tecnologias e como foi feito</h2>
+    <p style="color:var(--cream-dim);">
+      O frontend foi escrito em HTML, CSS e JavaScript puro, sem frameworks, para manter o site leve e rápido de carregar.
+      Quando a pessoa cria um presente, a foto é redimensionada no navegador (via Canvas API) e enviada junto com a legenda
+      e o link da música para uma tabela no Supabase, que gera um identificador único. Esse identificador vira o link
+      compartilhável (<code>presente.html?id=...</code>), que busca os dados do banco e monta a página de revelação do presente,
+      com o vídeo do YouTube tocando a música escolhida.
+    </p>
+    <p style="color:var(--cream-dim);">
+      Não foi usado nenhum servidor próprio: toda a infraestrutura é composta por serviços de nuvem gratuitos (GitHub Pages
+      para hospedagem e Supabase para banco de dados), o que é uma arquitetura real e comum entre startups em fase inicial.
+    </p>
+  </section>
+</main>
+
+<footer class="foot">Site simulando uma infraestrutura de presentes de aniversário · projeto acadêmico.</footer>
+</body>
+</html>
